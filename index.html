@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Nothing loads or runs from anywhere but this folder, and the only places the page may contact are GBIF and its ChecklistBank (species lists) and GoatCounter (anonymous usage counts). -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://api.gbif.org https://api.checklistbank.org https://tagit.goatcounter.com; base-uri 'none'; form-action 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types tagit-lite-sw">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#2f6b47">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <title>tagit lite — name plant &amp; animal photos in your browser</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M25 6C13 6 7 13 7 22c0 1 0 2 .3 3C10 18 16 14 22 12c-5 3-9 7-11 14 10 1 16-6 16-16 0-2 0-3-2-4z' fill='%232f6b47'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=12">
+</head>
+<body>
+  <header class="appbar">
+    <div class="appbar-main">
+      <div class="brand">
+        <svg class="leaf" viewBox="0 0 32 32" aria-hidden="true"><path d="M25 6C13 6 7 13 7 22c0 1 0 2 .3 3C10 18 16 14 22 12c-5 3-9 7-11 14 10 1 16-6 16-16 0-2 0-3-2-4z"/></svg>
+        <span class="brandmark">
+          <span class="wordmark">tagit</span>
+          <span class="privacy" title="Photos are processed on this device. They are never uploaded."><span class="dot"></span> Local only</span>
+        </span>
+        <span id="folderName" class="folder-inline">lite · no photos yet</span>
+      </div>
+      <div class="appbar-actions">
+        <button type="button" id="helpBtn" class="btn btn-ghost" title="What tagit lite does, step by step, and what stays private">How it works</button>
+        <button type="button" id="addBtn" class="btn btn-primary" title="Choose JPEG photos to name">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          Add photos
+        </button>
+        <input type="file" id="files" accept="image/jpeg" multiple hidden>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- ---------- control panel ---------- -->
+    <aside class="panel">
+      <div class="panel-head">
+        <div class="head-row">
+          <div class="eyebrow">Determination</div>
+          <select id="qualifier" class="input qualifier" aria-label="How sure the name is" title="Uncertain determination: adds cf. or aff. to the name (⌥C)">
+            <option value="">Certain</option><option value="cf.">Uncertain: cf.</option><option value="aff.">Uncertain: aff.</option>
+          </select>
+        </div>
+        <div class="ac-wrap">
+          <input id="taxonInput" class="input" autocomplete="off" autocapitalize="off" spellcheck="false"
+                 aria-label="Species or taxon name" placeholder="Type to search or add a name…">
+          <div id="acMenu" class="ac-menu"></div>
+        </div>
+
+        <div class="head-row recent-row">
+          <label class="field-label">Recently used</label>
+          <button type="button" id="copyLastBtn" class="btn btn-ghost small" title="Give this photo the previous photo's name">Same as previous</button>
+        </div>
+        <div id="recent" class="btn-area"></div>
+
+        <div class="section">
+          <label class="field-label" for="listSelect">Species list</label>
+          <select id="listSelect" class="input"></select>
+          <input type="file" id="listFile" accept=".csv,.tsv,.txt,.xlsx" hidden>
+          <p class="note"><span id="listNote"></span> <button type="button" id="listRemove" class="link-btn" hidden>Remove this list</button></p>
+        </div>
+
+        <div class="section">
+          <label class="field-label">Coordinate list</label>
+          <button type="button" id="coordBtn" class="btn full" title="Keywords such as plot:A12 for the photos taken at each point of a list">Keywords from a coordinate list…</button>
+          <p id="coordNote" class="note"></p>
+        </div>
+
+        <div class="section">
+          <div class="eyebrow">Export</div>
+          <label class="check"><input type="checkbox" id="bySpecies" checked><span>One folder per species</span></label>
+          <label class="check"><input type="checkbox" id="rename"><span>Species in the file name</span></label>
+          <div class="export-row">
+            <button type="button" id="dirBtn" class="btn btn-primary full" hidden title="Writes the named copies, sorted into folders, into a folder you choose">Save into a folder…</button>
+            <button type="button" id="zipBtn" class="btn full" title="One file, tagit.zip, holding the named copies sorted into folders. Open it to unpack them.">Download all as one ZIP file</button>
+            <button type="button" id="csvBtn" class="btn full" title="A table of every named photo: species, family, date and coordinates">Download table (CSV)</button>
+          </div>
+          <p id="msg" class="note"></p>
+        </div>
+      </div>
+      <div class="panel-foot">
+        <div class="progress"><div id="barDone" class="bar-done"></div><div id="barNontaxa" class="bar-nontaxa"></div></div>
+        <div id="progressText" class="progress-text"></div>
+        <p class="foot-links"><button type="button" id="keysBtn" class="link-btn" title="Keyboard shortcuts (?)">Shortcuts</button>
+          <button type="button" id="fbBtn" class="link-btn" title="Report a problem or suggest something, by email">Send feedback</button>
+          <button type="button" id="forgetBtn" class="link-btn" hidden title="Names are remembered in this browser by file name and size, so photos added again get theirs back"></button></p>
+      </div>
+    </aside>
+
+    <!-- ---------- photo stage ---------- -->
+    <section class="stage-col">
+      <div class="stage">
+        <div id="photo" hidden></div>
+        <div class="empty">
+          <svg class="empty-leaf" viewBox="0 0 32 32" aria-hidden="true"><path d="M25 6C13 6 7 13 7 22c0 1 0 2 .3 3C10 18 16 14 22 12c-5 3-9 7-11 14 10 1 16-6 16-16 0-2 0-3-2-4z"/></svg>
+          <p class="empty-lead">Name nature photos with species names and sort them into folders — on your own device. Nothing is uploaded.</p>
+          <div class="empty-cards">
+            <button type="button" id="emptyAdd" class="empty-card">
+              <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              <span class="empty-card-title">Add photos</span>
+              <span class="empty-card-sub">JPEGs; the originals are not changed</span>
+            </button>
+            <div class="empty-card empty-card-drop">
+              <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="empty-card-title">Or drag photos here</span>
+              <span class="empty-card-sub">Named copies are exported</span>
+            </div>
+          </div>
+          <p class="empty-links"><button type="button" id="emptyHelp" class="link-btn">How it works &amp; what stays private</button></p>
+        </div>
+        <div class="stage-toolbar" role="toolbar" aria-label="Photo actions" hidden>
+          <button type="button" id="prevBtn" class="stage-btn" title="Previous photo (←)" aria-label="Previous photo">
+            <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" id="nextBtn" class="stage-btn" title="Next photo (→)" aria-label="Next photo">
+            <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" id="nextUnnamedBtn" class="stage-btn" title="Next photo without a name (⌥J)" aria-label="Next photo without a name">
+            <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 5l7 7-7 7M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="stage-toolbar-gap" aria-hidden="true"></span>
+          <button type="button" id="undoBtn" class="stage-btn" title="Undo the last name (⌥U)" aria-label="Undo the last name">
+            <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" id="undetBtn" class="stage-btn" title="Not a taxon: goes into _nontaxa (⌥N)" aria-label="Not a taxon">
+            <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 17.5l11-11" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+        <div class="meta-overlay" hidden>
+          <span id="metaFile" class="meta-filename"></span>
+          <span id="metaWhen"></span>
+          <span id="metaCaption"></span>
+          <span id="metaKw"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <dialog id="helpDialog" class="dialog" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">How tagit lite works</h2>
+    <ol class="steps">
+      <li><b>Get a species list.</b> Under <i>Species list → Add a list…</i>: the Swiss checklists of Info Flora and info fauna, any group and region from GBIF (birds of the world, ants of India…), or your own CSV or Excel file. Or skip this and type names freely.</li>
+      <li><b>Add photos.</b> JPEGs from this device. They are opened here in the browser, never uploaded.</li>
+      <li><b>Name them.</b> Type a few letters of each word (<code>dro rot</code>) and press Enter: the photo is named and the next one opens.</li>
+      <li><b>Export.</b> You get named copies sorted into folders, the name written into each photo's caption and keywords, with genus, family, order, class, phylum and kingdom as keywords, and a table of species, date and coordinates. A coordinate list of your plots adds keywords such as <code>plot:A12</code>, also to photos you do not name. Your originals are not changed.</li>
+    </ol>
+    <p class="note"><b>Private by design.</b> Photos, names and coordinates never leave this device. tagit lite connects to GBIF (gbif.org and its checklistbank.org) for species lists, which tells it only the group and the country. It also counts its use through GoatCounter, without cookies: that the page was opened, and when you export, whether as a folder, ZIP or table, which kind of species list you used, whether you used a coordinate list, and which broad groups were in it (plants, birds, insects…). GoatCounter works out the country from the connection. Species, places, file names and the number of photos are never sent, and nothing is counted if your browser asks sites not to track you. Names are remembered in this browser, so photos added again after a reload get theirs back; the named copies exist only once you export. tagit lite also works offline and can be installed on a phone's home screen.</p>
+    <div class="dialog-actions"><button type="button" id="helpClose" class="btn btn-primary">Got it</button></div>
+  </dialog>
+
+  <dialog id="keysDialog" class="dialog" aria-labelledby="keysTitle">
+    <h2 id="keysTitle">Keyboard shortcuts</h2>
+    <table class="keys">
+      <tr><td><kbd>a</kbd>–<kbd>z</kbd></td><td>Start typing a name, from anywhere</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>Give the highlighted name and open the next photo</td></tr>
+      <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>Move through the names offered</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous and next photo (with the name field empty)</td></tr>
+      <tr><td><kbd>⌥</kbd> <kbd>J</kbd></td><td>Next photo without a name</td></tr>
+      <tr><td><kbd>⌥</kbd> <kbd>S</kbd></td><td>Same name as the previous photo</td></tr>
+      <tr><td><kbd>⌥</kbd> <kbd>N</kbd></td><td>Not a taxon</td></tr>
+      <tr><td><kbd>⌥</kbd> <kbd>C</kbd></td><td>Uncertain (cf.) on or off</td></tr>
+      <tr><td><kbd>⌥</kbd> <kbd>U</kbd></td><td>Undo the last name</td></tr>
+      <tr><td><kbd>?</kbd></td><td>This list (with the name field empty)</td></tr>
+    </table>
+    <p class="note"><kbd>⌥</kbd> is Option on a Mac, Alt elsewhere.</p>
+    <div class="dialog-actions"><button type="button" id="keysClose" class="btn btn-primary">Close</button></div>
+  </dialog>
+
+  <dialog id="fbDialog" class="dialog" aria-labelledby="fbTitle">
+    <h2 id="fbTitle">Send feedback</h2>
+    <p class="note">Your message opens in your mail program, addressed to tagit.feedback@gmail.com. Nothing is sent until you send it there.</p>
+    <label class="field-label" for="fbKind">About</label>
+    <select id="fbKind" class="input"><option value="problem">A problem</option><option value="idea">An idea</option><option value="other">Something else</option></select>
+    <label class="field-label" for="fbText">Message</label>
+    <textarea id="fbText" class="input" rows="6" maxlength="1500" placeholder="For a problem: what did you do, what did you expect, and what happened?"></textarea>
+    <label class="check"><input type="checkbox" id="fbDetails" checked><span>Add these technical details (no photos, file names, species or places)</span></label>
+    <pre id="fbInfo" class="fb-info"></pre>
+    <p id="fbMsg" class="note" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="button" id="fbClose" class="btn">Close</button>
+      <button type="button" id="fbCopy" class="btn">Copy message</button>
+      <button type="button" id="fbMail" class="btn btn-primary">Open in mail</button>
+    </div>
+  </dialog>
+
+  <dialog id="listDialog" class="dialog" aria-labelledby="listTitle">
+    <h2 id="listTitle">Add a species list</h2>
+    <p class="note">Each list comes straight from its source to this browser and is cached here; tagit lite hosts none. Order, class, phylum and kingdom are looked up in the GBIF backbone.</p>
+
+    <div class="eyebrow dialog-section">Swiss checklists</div>
+    <p class="note">These sites do not let other web pages fetch their files: download the file from the source, then load it here. It is read on this device.</p>
+    <div id="presets" class="presets"></div>
+
+    <div class="eyebrow dialog-section">Any group and region, from GBIF</div>
+    <div class="grid2">
+      <label class="field-label" for="gbifTaxon">Group</label>
+      <input id="gbifTaxon" class="input" list="gbifGroups" autocomplete="off" spellcheck="false" placeholder="birds, ants, Orchidaceae, Carex…">
+      <label class="field-label" for="gbifCountry">Region</label>
+      <select id="gbifCountry" class="input"><option value="">The whole world</option></select>
+    </div>
+    <datalist id="gbifGroups"></datalist>
+    <button type="button" id="gbifGo" class="btn btn-primary">Download from GBIF</button>
+
+    <div class="eyebrow dialog-section">Your own file</div>
+    <p class="note">CSV, TSV or Excel with a taxon column (or genus and species columns), optionally family, order, class, phylum and kingdom.</p>
+    <button type="button" id="ownBtn" class="btn">Choose file…</button>
+
+    <p id="listMsg" class="note" aria-live="polite"></p>
+    <div class="dialog-actions"><button type="button" id="listClose" class="btn">Close</button></div>
+  </dialog>
+
+  <dialog id="coordDialog" class="dialog" aria-labelledby="coordTitle">
+    <h2 id="coordTitle">Keywords from a coordinate list</h2>
+    <p class="note">A table of points (plots, sites, transects…), one per row. Each photo taken at a point gets the columns you choose as keywords. The list stays on this device.</p>
+    <div class="file-row">
+      <button type="button" id="coordFileBtn" class="btn small">Choose file…</button>
+      <span id="coordFileInfo" class="note"></span>
+      <input type="file" id="coordFile" accept=".csv,.tsv,.txt,.xlsx" hidden>
+    </div>
+    <div id="coordCols" hidden>
+      <div class="grid2">
+        <label class="field-label" for="coordBy">Match photos</label>
+        <select id="coordBy" class="input">
+          <option value="gps">to the nearest point (photo GPS)</option>
+          <option value="name">by the point's name in the file name</option>
+        </select>
+        <label class="field-label" for="coordY" data-by="gps">Latitude / northing</label><select id="coordY" class="input" data-by="gps"></select>
+        <label class="field-label" for="coordX" data-by="gps">Longitude / easting</label><select id="coordX" class="input" data-by="gps"></select>
+        <label class="field-label" for="coordDist" data-by="gps">Within (metres)</label><input id="coordDist" type="number" min="1" max="100000" step="1" class="input" data-by="gps">
+        <label class="field-label" for="coordLabel" data-by="name">Point name</label><select id="coordLabel" class="input" data-by="name"></select>
+        <label class="field-label" for="coordDate" title="For points visited more than once: only photos of the row's date">Date of the visit</label><select id="coordDate" class="input"></select>
+        <label class="field-label" for="coordDays">± days</label><input id="coordDays" type="number" min="0" max="365" step="1" class="input">
+      </div>
+      <p class="note" data-by="gps">Coordinates in WGS84 degrees or Swiss LV95/LV03, told apart by their size.</p>
+      <div class="inline-check" data-by="gps">
+        <label class="check" title="Only if the photos with GPS just before and just after it both went to the same point"><input type="checkbox" id="coordTimed"><span>Photos without GPS: the point of the photos taken before and after, each within</span></label>
+        <input id="coordGap" type="number" min="1" max="720" step="1" class="input" aria-label="Minutes"> min
+      </div>
+      <label class="field-label">Write these columns as keywords</label>
+      <div id="coordAttrs" class="attr-list"></div>
+      <label class="check"><input type="checkbox" id="coordUnnamed"><span>Export matched photos even without a species name (they keep their caption and keywords)</span></label>
+    </div>
+    <p id="coordSummary" class="note" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button type="button" id="coordRemove" class="btn" hidden>Remove the list</button>
+      <button type="button" id="coordCancel" class="btn">Cancel</button>
+      <button type="button" id="coordApply" class="btn btn-primary" disabled>Use</button>
+    </div>
+  </dialog>
+  <script src="app.js?v=12"></script>
+</body>
+</html>

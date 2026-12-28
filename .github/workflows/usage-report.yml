@@ -1,0 +1,31 @@
+# Every Monday: the weekly usage counts as USAGE.md and its charts on the branch usage-report, always one commit, so main stays as it is.
+name: Usage report
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      GOATCOUNTER_TOKEN: ${{ secrets.GOATCOUNTER_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Write the report
+        if: env.GOATCOUNTER_TOKEN != ''
+        run: |
+          node scripts/usage-report.js "$RUNNER_TEMP/report"
+          echo "[The report]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/usage-report/USAGE.md)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish it
+        if: env.GOATCOUNTER_TOKEN != ''
+        run: |
+          git switch --orphan usage-report
+          cp "$RUNNER_TEMP"/report/* .
+          git add USAGE.md *.svg
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Usage report"
+          git push --force origin usage-report
+      - name: No token yet
+        if: env.GOATCOUNTER_TOKEN == ''
+        run: echo "::warning::Add the repository secret GOATCOUNTER_TOKEN to get the report."
