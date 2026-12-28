@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 102" width="840" height="102" role="img" aria-label="Openings by country, 12 weeks" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<rect x=".5" y=".5" width="839" height="101" rx="14" fill="#ffffff" stroke="#e3e7de"/>
+<text x="28" y="34" fill="#1a201c" font-size="14" font-weight="650">Opened, by country, last 12 weeks</text>
+<text x="28" y="72" fill="#5f6b62" font-size="13" >Nobody has opened it yet.</text>
+</svg>

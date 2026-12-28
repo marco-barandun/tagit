@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 396" width="840" height="396" role="img" aria-label="Openings and exports per week, 12 weeks" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<rect x=".5" y=".5" width="839" height="395" rx="14" fill="#ffffff" stroke="#e3e7de"/>
+<text x="28" y="42" fill="#5f6b62" font-size="13" >Opened last week</text>
+<text x="28" y="78" fill="#1a201c" font-size="32" font-weight="650">0</text>
+<text x="28" y="100" fill="#5f6b62" font-size="12" >0 the week before</text>
+<text x="292" y="42" fill="#5f6b62" font-size="13" >Exported last week</text>
+<text x="292" y="78" fill="#1a201c" font-size="32" font-weight="650">0</text>
+<text x="292" y="100" fill="#5f6b62" font-size="12" >0 the week before</text>
+<text x="556" y="42" fill="#5f6b62" font-size="13" >Opened in 12 weeks</text>
+<text x="556" y="78" fill="#1a201c" font-size="32" font-weight="650">0</text>
+<text x="556" y="100" fill="#5f6b62" font-size="12" >no country known yet</text>
+<rect x="62" y="136" width="10" height="10" rx="3" fill="#2f8f5b"/><text x="78" y="145.5" fill="#5f6b62" font-size="12.5" >Opened</text>
+<rect x="146" y="136" width="10" height="10" rx="3" fill="#6d5bd0"/><text x="162" y="145.5" fill="#5f6b62" font-size="12.5" >Exported</text>
+<path d="M62 356.5H812" stroke="#e3e7de"/><text x="52" y="360" fill="#5f6b62" font-size="11.5" text-anchor="end">0</text>
+<path d="M62 311.5H812" stroke="#e3e7de"/><text x="52" y="315" fill="#5f6b62" font-size="11.5" text-anchor="end">1</text>
+<path d="M62 266.5H812" stroke="#e3e7de"/><text x="52" y="270" fill="#5f6b62" font-size="11.5" text-anchor="end">2</text>
+<path d="M62 221.5H812" stroke="#e3e7de"/><text x="52" y="225" fill="#5f6b62" font-size="11.5" text-anchor="end">3</text>
+<path d="M62 176.5H812" stroke="#e3e7de"/><text x="52" y="180" fill="#5f6b62" font-size="11.5" text-anchor="end">4</text>
+<text x="93.25" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">5 Oct</text>
+<text x="155.75" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">12 Oct</text>
+<text x="218.25" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">19 Oct</text>
+<text x="280.75" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">26 Oct</text>
+<text x="343.25" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">2 Nov</text>
+<text x="405.75" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">9 Nov</text>
+<text x="468.25" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">16 Nov</text>
+<text x="530.75" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">23 Nov</text>
+<text x="593.25" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">30 Nov</text>
+<text x="655.75" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">7 Dec</text>
+<text x="718.25" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">14 Dec</text>
+<text x="780.75" y="378" fill="#5f6b62" font-size="11.5" text-anchor="middle">21 Dec</text>
+</svg>
